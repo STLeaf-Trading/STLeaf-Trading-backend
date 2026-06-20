@@ -1,72 +1,132 @@
-# ST Leaf Trading - Backend Configuration
+# ST Leaf Trading — Backend Configuration
 
-This repository contains the backend configuration and setup scripts for the **ST Leaf Trading** platform.
+This repository contains the Firebase backend configuration, security rules, and setup scripts for the **ST Leaf Trading** platform.
 
-> **Note:** This project uses a **Serverless Firebase Architecture**. Instead of a traditional REST API (e.g., Node.js or Spring Boot), the Flutter frontend communicates directly with Firebase (Firestore Database and Authentication). This repository serves to manage the database schema, security rules, and initial data seeding.
+> **Architecture:** This project uses a **Serverless Firebase Architecture**. Instead of a traditional REST API, the Flutter frontend communicates directly with Firebase (Firestore + Authentication + Storage). This repository manages the database schema, security rules, and data tooling.
+
+---
 
 ## 📦 Repository Contents
 
-- `schema.md` - Documentation detailing the NoSQL Firestore database collections and documents. Use this as a guide when creating your Flutter models.
-- `firestore.rules` - The vital security rules that enforce read/write access controls directly at the database level.
-- `seed.js` - A Node.js script used to automatically populate the database with mock products and customer data (using the Web SDK).
-- `cleanup.js` - An Admin SDK script used to clean up and normalize data (e.g., standardizing product categories).
-- `.env` - (Not committed to version control) Contains your Firebase project credentials.
-- `serviceAccountKey.json` - (Not committed to version control) Required for Admin SDK scripts like `cleanup.js`.
+| File | Purpose |
+|---|---|
+| `firestore.rules` | Security rules enforcing read/write access at the database level |
+| `seed.js` | Populates the database with sample products and customer data |
+| `cleanup.js` | Admin SDK maintenance script (e.g., normalize categories) |
+| `schema.md` | Firestore collection/document structure documentation |
+| `.env` | *(Not committed)* Firebase project credentials |
+| `serviceAccountKey.json` | *(Not committed)* Required for Admin SDK scripts |
+
+---
+
+## 🔥 Firestore Collections
+
+| Collection | Description |
+|---|---|
+| `users/{uid}` | Auth user profile: `name`, `email`, `role` (`ADMIN` / `CUSTOMER`) |
+| `customers/{uid}` | Customer business profile: company, phone, address, balance |
+| `products/{id}` | Product catalog: name, itemCode, category, price, stock, freshness level |
+| `orders/{id}` | Order records including status, items, delivery info, cancellation reason |
+| `settings/general` | App-wide config: `deliveryFee` (set by admin, read by checkout) |
+
+### Order Document Fields
+```
+orderId, customerId, customerName, orderDate, deliveryDate,
+subtotal, deliveryFee, totalAmount, paymentMethod, paymentStatus,
+orderStatus, items[], cancellationReason, cancelledAt, createdAt
+```
+
+### Order Status Values
+```
+Pending → Confirmed → Packed → Out For Delivery → Delivered
+Any stage → Cancelled (with cancellationReason stored)
+```
 
 ---
 
 ## 🔒 Security Rules Setup
 
-Because the Flutter frontend talks directly to the database without a middleman API, **Firestore Security Rules are critical** to prevent unauthorized access.
+Firestore Security Rules are critical because the Flutter app writes directly to the database.
 
-To apply the secure rules:
+To apply the rules:
 1. Open the [Firebase Console](https://console.firebase.google.com/).
-2. Navigate to **Firestore Database** -> **Rules** tab.
-3. Copy the entire contents of the `firestore.rules` file from this repository.
-4. Paste it into the console editor and click **Publish**.
+2. Navigate to **Firestore Database** → **Rules** tab.
+3. Copy the contents of `firestore.rules`.
+4. Paste and click **Publish**.
+
+### Key Rule Logic
+- **Admins** (role = `ADMIN`) have full read/write access to all collections.
+- **Customers** can read products, read/write their own orders, and read/write their own user/customer documents.
+- **Unauthenticated users** have no access to private data. They can only read the `settings` collection (e.g., to fetch the `deliveryFee` prior to login).
+- Order history is **never deleted** even when a customer deletes their account (tax/legal compliance).
 
 ---
 
 ## 🌱 Seeding the Database
 
-If you need to re-seed the database with mock data for testing your Flutter app, you can run the provided Node.js script.
+Run the seed script to populate the database with sample products and customers for testing.
 
 ### Prerequisites
-1. Ensure [Node.js](https://nodejs.org/) is installed.
-2. Ensure you have the `.env` file containing your Firebase credentials in the root of this folder.
-3. Your Firebase project must have the **Cloud Firestore API enabled**.
+1. [Node.js](https://nodejs.org/) installed.
+2. `.env` file with Firebase credentials in the repo root.
+3. Firestore API enabled in your Firebase project.
 
-### Instructions
+### Run
+```bash
+npm install
+node seed.js
+```
 
-1. Install the required dependencies:
-   ```bash
-   npm install
-   ```
-
-2. Run the seed script:
-   ```bash
-   node seed.js
-   ```
-
-   > **Note:** Because the script uses the Web SDK, it will be blocked by the strict `firestore.rules` (which prevent unauthenticated users from creating products). If you need to re-seed the database in the future, you will need to either temporarily adjust the rules or update the script to use the Firebase Admin SDK.
+> **Note:** The seed script uses the Web SDK and may be blocked by strict Firestore rules. If needed, temporarily relax rules or switch to the Admin SDK.
 
 ---
 
-## 🧹 Database Cleanup Scripts (`cleanup.js`)
+## 🧹 Database Cleanup (`cleanup.js`)
 
-You may occasionally need to run maintenance scripts that bypass security rules (for example, standardizing categories across all products). For this, we use the **Firebase Admin SDK**.
+Used for maintenance tasks that bypass security rules (e.g., standardizing product categories, data migrations).
 
 ### Prerequisites
-1. You must generate a Service Account Key from the [Firebase Console](https://console.firebase.google.com/) -> **Project Settings** -> **Service Accounts**.
-2. Click **Generate new private key** and save the file as `serviceAccountKey.json` in the root of this backend repository. *(This file is ignored by Git and must never be committed).*
-3. Install the Admin SDK:
-   ```bash
-   npm install firebase-admin
-   ```
+1. Generate a **Service Account Key** from [Firebase Console](https://console.firebase.google.com/) → **Project Settings** → **Service Accounts**.
+2. Save as `serviceAccountKey.json` in the repo root. *(Never commit this file.)*
+3. Install Firebase Admin SDK:
+```bash
+npm install firebase-admin
+```
 
-### Running the Script
-Since the script uses the Admin SDK, it bypasses all `firestore.rules` automatically:
+### Run
 ```bash
 node cleanup.js
 ```
 
+---
+
+## ⚙️ Settings Collection
+
+The `settings/general` document controls app-wide configuration:
+
+```json
+{
+  "deliveryFee": 15.00
+}
+```
+
+- The admin can update this from the **Admin Dashboard → Store Settings**.
+- The customer checkout screen reads this in real-time via a Firestore listener.
+- Pickup orders set `deliveryFee: 0` regardless of this setting.
+
+---
+
+## 📎 Related Repository
+
+The Flutter frontend is in a separate repository:
+- **Frontend:** `STLeaf_Trading` (Flutter app)
+- See `backend_handoff.md` in the frontend repo for integration notes.
+
+---
+
+## 📞 Contact
+
+**ST Leaf Trading**  
+📍 J1809 Pasar Jasin, 77000 Jasin, Melaka, Malaysia  
+📱 WhatsApp: 011-2889 2991  
+📧 Email: stleaf9193@gmail.com

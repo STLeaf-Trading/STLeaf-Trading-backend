@@ -57,5 +57,16 @@ service cloud.firestore {
       allow read: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
       allow write: if isAdmin();
     }
+
+    // Settings Collection (delivery fee, etc.)
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Cart Collection (persisted customer cart)
+    match /carts/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
   }
 }
