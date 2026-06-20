@@ -8,8 +8,10 @@ This repository contains the backend configuration and setup scripts for the **S
 
 - `schema.md` - Documentation detailing the NoSQL Firestore database collections and documents. Use this as a guide when creating your Flutter models.
 - `firestore.rules` - The vital security rules that enforce read/write access controls directly at the database level.
-- `seed.js` - A Node.js script used to automatically populate the database with mock products and customer data.
+- `seed.js` - A Node.js script used to automatically populate the database with mock products and customer data (using the Web SDK).
+- `cleanup.js` - An Admin SDK script used to clean up and normalize data (e.g., standardizing product categories).
 - `.env` - (Not committed to version control) Contains your Firebase project credentials.
+- `serviceAccountKey.json` - (Not committed to version control) Required for Admin SDK scripts like `cleanup.js`.
 
 ---
 
@@ -50,6 +52,21 @@ If you need to re-seed the database with mock data for testing your Flutter app,
 
 ---
 
-## 🚀 Next Steps
+## 🧹 Database Cleanup Scripts (`cleanup.js`)
 
-With the backend data structured and secured, you can proceed to the Flutter frontend repository and integrate the `cloud_firestore` and `firebase_auth` packages to start fetching data.
+You may occasionally need to run maintenance scripts that bypass security rules (for example, standardizing categories across all products). For this, we use the **Firebase Admin SDK**.
+
+### Prerequisites
+1. You must generate a Service Account Key from the [Firebase Console](https://console.firebase.google.com/) -> **Project Settings** -> **Service Accounts**.
+2. Click **Generate new private key** and save the file as `serviceAccountKey.json` in the root of this backend repository. *(This file is ignored by Git and must never be committed).*
+3. Install the Admin SDK:
+   ```bash
+   npm install firebase-admin
+   ```
+
+### Running the Script
+Since the script uses the Admin SDK, it bypasses all `firestore.rules` automatically:
+```bash
+node cleanup.js
+```
+
