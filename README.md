@@ -41,27 +41,12 @@ If you need to re-seed the database with mock data for testing your Flutter app,
    npm install
    ```
 
-2. **Important:** Because the script runs without being logged into a user account, it will be blocked by the strict `firestore.rules`. You must temporarily bypass them:
-   - Go to your Firebase Console Rules.
-   - Replace the rules with "Test Mode" temporarily:
-     ```javascript
-     rules_version = '2';
-     service cloud.firestore {
-       match /databases/{database}/documents {
-         match /{document=**} {
-           allow read, write: if true;
-         }
-       }
-     }
-     ```
-   - Publish the rules.
-
-3. Run the seed script:
+2. Run the seed script:
    ```bash
    node seed.js
    ```
 
-4. **Lock the database back down** by pasting the contents of `firestore.rules` back into the Firebase Console and publishing!
+   > **Note:** Because the script uses the Web SDK, it will be blocked by the strict `firestore.rules` (which prevent unauthenticated users from creating products). If you need to re-seed the database in the future, you will need to either temporarily adjust the rules or update the script to use the Firebase Admin SDK.
 
 ---
 
