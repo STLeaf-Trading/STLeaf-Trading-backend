@@ -18,7 +18,7 @@ const mockProducts = [
   {
     itemCode: "VEG-001",
     name: "Fresh Cabbage",
-    category: "Leafy Greens",
+    category: "Vegetables",
     description: "Farm fresh cabbage sourced directly from Cameron Highlands.",
     precaution: "Store in a cool, dry place.",
     freshnessLevel: "A",
@@ -32,7 +32,7 @@ const mockProducts = [
   {
     itemCode: "VEG-002",
     name: "Red Tomatoes",
-    category: "Fruit Vegetables",
+    category: "Vegetables",
     description: "Juicy red tomatoes perfect for salads and cooking.",
     precaution: "Keep refrigerated for longer shelf life.",
     freshnessLevel: "A",
@@ -46,7 +46,7 @@ const mockProducts = [
   {
     itemCode: "VEG-003",
     name: "Spinach (Bayam)",
-    category: "Leafy Greens",
+    category: "Vegetables",
     description: "Nutrient-rich local spinach.",
     precaution: "Perishable, consume within 3 days.",
     freshnessLevel: "B",
