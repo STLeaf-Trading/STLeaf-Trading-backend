@@ -9,8 +9,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+      let role = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return isAuthenticated() && (role == 'ADMIN' || role == 'admin');
     }
 
     function isOwner(userId) {
@@ -20,21 +20,19 @@ service cloud.firestore {
     // Users Collection
     match /users/{userId} {
       allow read: if isAuthenticated();
-      // Users can only update their own doc, or Admin can update any
       allow write: if isOwner(userId) || isAdmin();
     }
 
     // Products Collection
     match /products/{productId} {
-      // Anyone logged in can see products
       allow read: if isAuthenticated();
-      // Only admins can modify products
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      // Only admins can modify products fully, but customers can update stockQuantity when purchasing
+      allow update: if isAdmin() || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQuantity']));
     }
 
-    // Customers Collection (Company Profile)
+    // Customers Collection
     match /customers/{customerId} {
-      // A customer document ID matches the user's UID
       allow read: if isAdmin() || (isAuthenticated() && customerId == request.auth.uid);
       allow create: if isAdmin() || isAuthenticated();
       allow update: if isAdmin() || (isAuthenticated() && customerId == request.auth.uid);
@@ -43,11 +41,8 @@ service cloud.firestore {
 
     // Orders Collection
     match /orders/{orderId} {
-      // Orders belong to a customerId
       allow read: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
-      // Customers can create orders for themselves
       allow create: if isAdmin() || (isAuthenticated() && request.resource.data.customerId == request.auth.uid);
-      // Customers cannot change status to Delivered, but can update their own pending orders (simplified here)
       allow update: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
       allow delete: if isAdmin();
     }
@@ -58,15 +53,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Settings Collection (delivery fee, etc.)
+    // Settings Collection
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Cart Collection (persisted customer cart)
+    // Cart Collection
     match /carts/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    // Instalments Collection
+    match /instalments/{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
