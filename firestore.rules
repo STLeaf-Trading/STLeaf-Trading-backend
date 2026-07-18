@@ -23,9 +23,9 @@ service cloud.firestore {
       allow write: if isOwner(userId) || isAdmin();
     }
 
-    // Products Collection
+    // Products Collection — public read allowed for guest browsing on web
     match /products/{productId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, delete: if isAdmin();
       // Only admins can modify products fully, but customers can update stockQuantity when purchasing
       allow update: if isAdmin() || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQuantity']));
